@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Engranajes</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background-color: #f0f8ff;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4b0082;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .intro {
+            background-color: #e6f7ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .simulator-trigger {
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+            transition: transform 0.3s;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+            position: relative;
+        }
+        .simulator-trigger:hover {
+            transform: scale(1.05);
+        }
+        .click-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 30px;
+            font-weight: bold;
+            color: #4b0082;
+            animation: pulse 2s infinite;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            overflow-y: auto; /* <-- MODIFICACIÓN AÑADIDA PARA EL SCROLL */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 800px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            animation: modalopen 0.4s;
+        }
+        @keyframes modalopen {
+            from {opacity: 0; transform: scale(0.8)}
+            to {opacity: 1; transform: scale(1)}
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        .close:hover {
+            color: black;
+        }
+        .simulation-area {
+            position: relative;
+            height: 400px;
+            background-color: #f9f9f9;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        .gear {
+            position: absolute;
+            transform-origin: center;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            background-color: #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 200px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .control-group:hover {
+            transform: translateY(-5px);
+        }
+        .control-group h3 {
+            margin-top: 0;
+            color: #4b0082;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 8px;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="number"], select {
+            padding: 8px;
+            width: 80%;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="number"]:focus, select:focus {
+            border-color: #4b0082;
+            outline: none;
+        }
+        button {
+            background-color: #4b0082;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin-top: 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(75, 0, 130, 0.3);
+        }
+        button:hover {
+            background-color: #6a0dad;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(75, 0, 130, 0.4);
+        }
+        button:active {
+            transform: translateY(1px);
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e6f7ff;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .info-box {
+            background-color: #fffacd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: left;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .formula {
+            font-family: monospace;
+            font-weight: bold;
+            background-color: #f5f5f5;
+            padding: 8px;
+            border-radius: 5px;
+            display: inline-block;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .gear-splash {
+            display: flex;
+            position: relative;
+            height: 300px;
+            overflow: hidden;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+        .splash-gear {
+            position: absolute;
+        }
+        .splash-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background-color: rgba(0,0,0,0.3);
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 10;
+        }
+
+        footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            flex-wrap: wrap; 
+        }
+        footer img {
+            height: 60px;
+            margin-right: 20px;
+        }
+        footer .credits {
+            text-align: left;
+        }
+        footer a {
+            color: #4b0082;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 15px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+             .splash-text {
+                font-size: 20px;
+                padding: 10px 15px;
+            }
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+                padding: 15px;
+            }
+            .controls {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .simulation-area {
+                height: 300px;
+            }
+            footer {
+                flex-direction: column;
+                gap: 15px;
+            }
+            footer img {
+                margin-right: 0;
+            }
+            footer .credits {
+                text-align: center;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Simulador de Engranajes</h1>
+        
+        <div class="intro">
+            <p>¡Bienvenido al simulador interactivo de engranajes! Aquí aprenderás cómo funcionan los engranajes y cómo afecta el número de dientes a la velocidad y dirección de giro.</p>
+            <p>Los engranajes son mecanismos fundamentales que transmiten movimiento y potencia en muchas máquinas que usamos a diario.</p>
+        </div>
+        
+        <div class="gear-splash simulator-trigger" id="openSimulator">
+            <div class="splash-text">¡EXPERIMENTA CON ENGRANAJES!</div>
+            <div class="click-overlay">¡HAZ CLIC AQUÍ!</div>
+            <svg width="100%" height="100%" viewBox="0 0 800 300" style="position: absolute; top: 0; left: 0;">
+                <defs>
+                    <radialGradient id="splashGear1" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                        <stop offset="0%" style="stop-color:#ff7f50;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#ff4500;stop-opacity:1" />
+                    </radialGradient>
+                    <radialGradient id="splashGear2" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                        <stop offset="0%" style="stop-color:#4682b4;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#1e90ff;stop-opacity:1" />
+                    </radialGradient>
+                    <radialGradient id="splashGear3" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                        <stop offset="0%" style="stop-color:#50c878;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#3cb371;stop-opacity:1" />
+                    </radialGradient>
+                    <radialGradient id="splashGear4" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                        <stop offset="0%" style="stop-color:#ba55d3;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#9932cc;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+                <g id="splashGear1" class="splash-gear" transform="translate(150, 150)"></g>
+                <g id="splashGear2" class="splash-gear" transform="translate(270, 150)"></g>
+                <g id="splashGear3" class="splash-gear" transform="translate(500, 120)"></g>
+                <g id="splashGear4" class="splash-gear" transform="translate(620, 120)"></g>
+                <g id="splashGear5" class="splash-gear" transform="translate(390, 220)"></g>
+            </svg>
+        </div>
+        <p>¡Haz clic en la imagen para abrir el simulador y descubrir cómo funcionan los engranajes!</p>
+    
+        <footer>
+                <div class="credits">
+                <p>Aplicación elaborada por Francisco Javier Santos Macías</p>
+                <p><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank">Licencia CC BY-SA 4.0 Internacional</a></p>
+            </div>
+        </footer>
+
+    </div>
+    
+    <div id="simulatorModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Simulador de Engranajes</h2>
+            
+            <div class="simulation-area" id="simulationArea">
+                <svg width="100%" height="100%" viewBox="0 0 800 400" id="gearSVG">
+                    <defs>
+                        <radialGradient id="gear1Gradient" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                            <stop offset="0%" style="stop-color:#ff7f50;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#ff4500;stop-opacity:1" />
+                        </radialGradient>
+                        <radialGradient id="gear2Gradient" cx="40%" cy="40%" r="60%" fx="40%" fy="40%">
+                            <stop offset="0%" style="stop-color:#4682b4;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#1e90ff;stop-opacity:1" />
+                        </radialGradient>
+                    </defs>
+                    <g id="gear1" transform="translate(300, 200)"></g>
+                    <g id="gear2" transform="translate(500, 200)"></g>
+                </svg>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Engranaje 1</h3>
+                    <label for="teeth1">Número de dientes:</label>
+                    <input type="number" id="teeth1" min="8" max="40" value="16">
+                    
+                    <label for="speed1">Velocidad (RPM):</label>
+                    <input type="number" id="speed1" min="1" max="60" value="20">
+                    
+                    <label for="direction1">Sentido de giro:</label>
+                    <select id="direction1">
+                        <option value="clockwise">Horario</option>
+                        <option value="counterclockwise">Antihorario</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Engranaje 2</h3>
+                    <label for="teeth2">Número de dientes:</label>
+                    <input type="number" id="teeth2" min="8" max="40" value="24">
+                    
+                    <div class="result" id="speed2Result">
+                        Velocidad: <span id="speed2">13.33</span> RPM<br>
+                        Sentido: <span id="direction2">Antihorario</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="updateButton">Actualizar simulación</button>
+            
+            <div class="info-box">
+                <h3>¿Cómo funciona?</h3>
+                <p>La relación de transmisión entre dos engranajes se calcula con la siguiente fórmula:</p>
+               <h3> <p class="formula">N₁ × V₁ = N₂ × V₂</p> </h3>
+                <p>Donde:</p>
+                <ul>
+                    <li><strong>N₁</strong>: Número de dientes del engranaje 1 (conductor).</li>
+                    <li><strong>V₁</strong>: Velocidad de giro del engranaje 1 (en RPM).</li>
+                    <li><strong>N₂</strong>: Número de dientes del engranaje 2 (conducido).</li>
+                    <li><strong>V₂</strong>: Velocidad de giro del engranaje 2 (en RPM).</li>
+                </ul>
+                <p>Esta fórmula nos permite saber la velocidad del segundo engranaje si conocemos la del primero y el número de dientes de ambos. El engranaje con menos dientes (piñón) girará más rápido, y el de más dientes (corona) girará más lento.</p>
+                <p><strong>¡IMPORTANTE!</strong> Los engranajes acoplados directamente siempre giran en sentidos opuestos.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // El código JavaScript no necesita cambios para la responsividad del diseño.
+        function generateGearPath(numTeeth, outerRadius, innerRadius, toothWidth) {
+            let path = "";
+            const angleStep = (2 * Math.PI) / numTeeth;
+            for (let i = 0; i < numTeeth; i++) {
+                const angle1 = i * angleStep;
+                const angle2 = angle1 + angleStep / 4;
+                const angle3 = angle1 + angleStep / 2 - angleStep / 4;
+                const angle4 = angle1 + angleStep / 2;
+                
+                const x1 = innerRadius * Math.cos(angle1);
+                const y1 = innerRadius * Math.sin(angle1);
+                const x2 = outerRadius * Math.cos(angle2);
+                const y2 = outerRadius * Math.sin(angle2);
+                
+                const x3 = outerRadius * Math.cos(angle3);
+                const y3 = outerRadius * Math.sin(angle3);
+                
+                const x4 = innerRadius * Math.cos(angle4);
+                const y4 = innerRadius * Math.sin(angle4);
+                
+                if (i === 0) {
+                    path += `M ${x1},${y1} `;
+                } else {
+                    path += `L ${x1},${y1} `;
+                }
+                
+                path += `L ${x2},${y2} `;
+                path += `L ${x3},${y3} `;
+                path += `L ${x4},${y4} `;
+            }
+            
+            path += "Z";
+            return path;
+        }
+        
+        function createGear(svgElement, numTeeth, radius, color) {
+            const outerRadius = radius;
+            const innerRadius = radius * 0.8;
+            const gearPath = generateGearPath(numTeeth, outerRadius, innerRadius);
+            
+            const gear = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            gear.setAttribute("d", gearPath);
+            gear.setAttribute("fill", color);
+            gear.setAttribute("stroke", "#333");
+            gear.setAttribute("stroke-width", "2");
+            
+            const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            center.setAttribute("cx", "0");
+            center.setAttribute("cy", "0");
+            center.setAttribute("r", radius * 0.2);
+            center.setAttribute("fill", "#666");
+
+            while (svgElement.firstChild) {
+                svgElement.removeChild(svgElement.firstChild);
+            }
+            
+            svgElement.appendChild(gear);
+            svgElement.appendChild(center);
+        }
+        
+        function createSplashGears() {
+            const splashGear1 = document.getElementById("splashGear1");
+            const splashGear2 = document.getElementById("splashGear2");
+            const splashGear3 = document.getElementById("splashGear3");
+            const splashGear4 = document.getElementById("splashGear4");
+            const splashGear5 = document.getElementById("splashGear5");
+            
+            createGear(splashGear1, 16, 70, "url(#splashGear1)");
+            createGear(splashGear2, 24, 50, "url(#splashGear2)");
+            createGear(splashGear3, 20, 60, "url(#splashGear3)");
+            createGear(splashGear4, 28, 45, "url(#splashGear4)");
+            createGear(splashGear5, 32, 55, "url(#splashGear4)");
+            
+            let angle1 = 0, angle2 = 0, angle3 = 0, angle4 = 0, angle5 = 0;
+            
+            function animateSplashGears() {
+                angle1 += 0.5;
+                angle2 -= 0.5 * (16/24);
+                angle3 += 0.7;
+                angle4 -= 0.7 * (20/28);
+                angle5 += 0.4;
+                
+                splashGear1.setAttribute("transform", `translate(150, 150) rotate(${angle1})`);
+                splashGear2.setAttribute("transform", `translate(270, 150) rotate(${angle2})`);
+                splashGear3.setAttribute("transform", `translate(500, 120) rotate(${angle3})`);
+                splashGear4.setAttribute("transform", `translate(620, 120) rotate(${angle4})`);
+                splashGear5.setAttribute("transform", `translate(390, 220) rotate(${angle5})`);
+                
+                requestAnimationFrame(animateSplashGears);
+            }
+            
+            animateSplashGears();
+        }
+        
+        const modal = document.getElementById("simulatorModal");
+        const trigger = document.getElementById("openSimulator");
+        const closeBtn = document.querySelector(".close");
+        
+        trigger.onclick = () => { modal.style.display = "block"; updateSimulation(); }
+        closeBtn.onclick = () => { modal.style.display = "none"; }
+        window.onclick = (event) => { if (event.target == modal) modal.style.display = "none"; }
+        
+        let animationId;
+        
+        function updateSimulation() {
+            if (animationId) cancelAnimationFrame(animationId);
+
+            const teeth1 = parseInt(document.getElementById("teeth1").value);
+            const teeth2 = parseInt(document.getElementById("teeth2").value);
+            const speed1 = parseInt(document.getElementById("speed1").value);
+            const direction1 = document.getElementById("direction1").value;
+            
+            const speed2 = (teeth1 / teeth2) * speed1;
+            const direction2 = direction1 === "clockwise" ? "counterclockwise" : "clockwise";
+            
+            document.getElementById("speed2").textContent = speed2.toFixed(2);
+            document.getElementById("direction2").textContent = direction2 === "clockwise" ? "Horario" : "Antihorario";
+            
+            const gear1Element = document.getElementById("gear1");
+            const gear2Element = document.getElementById("gear2");
+            
+            const baseRadius = 60;
+            const radius1 = baseRadius * (teeth1 / 16);
+            const radius2 = baseRadius * (teeth2 / 16);
+            const distanceBetweenGears = radius1 + radius2 + 5;
+            
+            createGear(gear1Element, teeth1, radius1, "url(#gear1Gradient)");
+            createGear(gear2Element, teeth2, radius2, "url(#gear2Gradient)");
+
+            let gear1Angle = 0;
+            let gear2Angle = 0;
+            const dir1Multiplier = direction1 === "clockwise" ? 1 : -1;
+            const dir2Multiplier = direction2 === "clockwise" ? 1 : -1;
+            const rotationSpeed1 = speed1 * 0.1 * dir1Multiplier;
+            const rotationSpeed2 = speed2 * 0.1 * dir2Multiplier;
+
+            function animate() {
+                gear1Angle += rotationSpeed1;
+                gear2Angle += rotationSpeed2;
+                
+                gear1Element.setAttribute("transform", `translate(300, 200) rotate(${gear1Angle})`);
+                gear2Element.setAttribute("transform", `translate(${300 + distanceBetweenGears}, 200) rotate(${gear2Angle})`);
+                
+                animationId = requestAnimationFrame(animate);
+            }
+            animate();
+        }
+        
+        document.getElementById("updateButton").addEventListener("click", updateSimulation);
+        document.querySelectorAll("#teeth1, #teeth2, #speed1, #direction1").forEach(el => {
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', updateSimulation);
+        });
+        
+        document.addEventListener("DOMContentLoaded", () => {
+            createSplashGears();
+            // Iniciar la simulación con valores por defecto al abrir el modal la primera vez.
+            if(modal.style.display === 'block') {
+               updateSimulation();
+            }
+        });
+    </script>
+</body>
+</html>
